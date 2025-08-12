@@ -1,9 +1,11 @@
 package dev.marshallBits.estim.services;
 
 import dev.marshallBits.estim.dto.CreateUserDTO;
+import dev.marshallBits.estim.dto.LoginResponseDTO;
 import dev.marshallBits.estim.dto.SignupResponseDTO;
 import dev.marshallBits.estim.models.User;
 import dev.marshallBits.estim.repositories.UserRepository;
+import dev.marshallBits.estim.security.JwtUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -18,6 +20,9 @@ public class UserServiceImpl implements UserService {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    JwtUtil jwtUtil;
 
     @Override
     public SignupResponseDTO registerUser(CreateUserDTO createUserDTO) {
@@ -42,7 +47,21 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public Object authenticateUser(String a, String b) {
-        return null;
+    public LoginResponseDTO authenticateUser(String email, String password) {
+        // comprobar si tenemos el user en la base de datos
+        User foundUser = userRepository.findByEmail(email).orElseThrow(()-> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email o contraseña incorrectos"));
+
+        if(!passwordEncoder.matches(password, foundUser.getPassword())){
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email o contraseña incorrectos");
+        }
+
+        String token = jwtUtil.generateToken(foundUser.getUsername(), foundUser.getRole().name());
+
+        return LoginResponseDTO.builder()
+                .token(token)
+                .email(foundUser.getEmail())
+                .username(foundUser.getUsername())
+                .id(foundUser.getId())
+                .build();
     }
 }
