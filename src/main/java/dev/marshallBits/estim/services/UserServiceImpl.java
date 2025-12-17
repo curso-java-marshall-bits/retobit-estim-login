@@ -1,9 +1,11 @@
 package dev.marshallBits.estim.services;
 
 import dev.marshallBits.estim.dto.CreateUserDTO;
+import dev.marshallBits.estim.dto.LoginResponseDTO;
 import dev.marshallBits.estim.dto.SignupResponseDTO;
 import dev.marshallBits.estim.models.User;
 import dev.marshallBits.estim.repositories.UserRepository;
+import dev.marshallBits.estim.security.JwtUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -18,6 +20,9 @@ public class UserServiceImpl implements UserService {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+    
+    @Autowired
+    private JwtUtil jwtUtil;
 
     @Override
     public SignupResponseDTO registerUser(CreateUserDTO createUserDTO) {
@@ -42,7 +47,18 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public Object authenticateUser(String a, String b) {
-        return null;
+    public LoginResponseDTO authenticateUser(String email, String password) {
+        User foundUser = userRepository.findByEmail(email).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        
+        if(!passwordEncoder.matches(password, foundUser.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+        String token = jwtUtil.generateToken(foundUser.getUsername(),foundUser.getRole().name());
+        return LoginResponseDTO.builder()
+                .token(token)
+                .id(foundUser.getId())
+                .email(foundUser.getEmail())
+                .username(foundUser.getUsername()) 
+                .build();
     }
 }
