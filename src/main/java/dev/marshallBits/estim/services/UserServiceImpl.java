@@ -1,9 +1,11 @@
 package dev.marshallBits.estim.services;
 
 import dev.marshallBits.estim.dto.CreateUserDTO;
+import dev.marshallBits.estim.dto.LoginResponseDTO;
 import dev.marshallBits.estim.dto.SignupResponseDTO;
 import dev.marshallBits.estim.models.User;
 import dev.marshallBits.estim.repositories.UserRepository;
+import dev.marshallBits.estim.security.JwtUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -12,6 +14,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class UserServiceImpl implements UserService {
+
+    @Autowired
+    JwtUtil jwtUtil;
 
     @Autowired
     private UserRepository userRepository;
@@ -42,7 +47,25 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public Object authenticateUser(String a, String b) {
-        return null;
+    public LoginResponseDTO authenticateUser(String email, String password)
+    {
+        User existingUser = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password"));
+
+        if (!passwordEncoder.matches(password, existingUser.getPassword())) {
+        throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password");}
+
+        String token = jwtUtil.generateToken(existingUser.getUsername(), existingUser.getRole().name());
+        return LoginResponseDTO.builder()
+                .token(token)
+                .username(existingUser.getUsername())
+                .email(existingUser.getEmail())
+                .id(existingUser.getId())
+                .build();
     }
-}
+
+    }
+
+
+
+

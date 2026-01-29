@@ -25,8 +25,10 @@ public class JwtUtil {
                 .sign(Algorithm.HMAC256(SECRET));
     }
 
+        // Validar el token JWT
     public DecodedJWT validateToken(String token) {
         try {
+            //El .require crea un verificador de JWT con el algoritmo HMAC256 y la clave secreta proporcionada.
             return JWT.require(Algorithm.HMAC256(SECRET))
                     .build()
                     .verify(token);
@@ -35,11 +37,12 @@ public class JwtUtil {
         }
     }
 
+    //este metodo es para extraer el nombre de usuario del token y lo usaria en el filtro de autenticacion JWT
     public String getUsernameFromToken(String token) {
         DecodedJWT decodedJWT = validateToken(token);
         return decodedJWT != null ? decodedJWT.getSubject() : null;
     }
-
+    //este metodo es para extraer el rol del token y lo usaria en el filtro de autorizacion JWT
     public String getRoleFromToken(String token) {
         DecodedJWT decodedJWT = validateToken(token);
         return decodedJWT != null ? decodedJWT.getClaim("role").asString() : null;

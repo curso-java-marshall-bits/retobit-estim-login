@@ -17,9 +17,11 @@ import java.util.Collections;
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
+    //importo el JwtUtil para usar sus métodos
     @Autowired
     JwtUtil jwtUtil;
 
+    //esta funcion se ejecuta en cada petición y ll que hace es comprobar si el token es válido
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         String authHeader = request.getHeader("Authorization");
